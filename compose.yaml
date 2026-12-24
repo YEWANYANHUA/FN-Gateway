@@ -1,0 +1,35 @@
+services:
+  gateway:
+    build:
+      context: .
+      args:
+        MIHOMO_IMAGE: ${MIHOMO_IMAGE:-metacubex/mihomo:v1.19.27}
+    restart: "no"
+    init: true
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.send_redirects: "0"
+      net.ipv4.conf.default.send_redirects: "0"
+    environment:
+      GATEWAY_IP: ${GATEWAY_IP:?run setup.py}
+      LAN_SUBNET: ${LAN_SUBNET:?run setup.py}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run setup.py}
+    volumes:
+      - data:/data
+    networks:
+      lan:
+        ipv4_address: ${GATEWAY_IP}
+networks:
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: ${PARENT_IFACE:?run setup.py}
+    ipam:
+      config:
+        - subnet: ${LAN_SUBNET}
+          gateway: ${MAIN_GATEWAY:?run setup.py}
+volumes:
+  data: {}
